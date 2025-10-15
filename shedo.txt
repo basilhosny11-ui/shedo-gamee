@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Shedo’s Sweet Game</title>
+<style>
+  :root{--bg:#fff7fb;--card:#fff;--accent:#ff4d6d;--muted:#6b6b6b}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#fff7fb,#ffeef2);color:#222}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:18px}
+  .card{width:100%;max-width:980px;background:var(--card);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,0.08);overflow:hidden}
+  header{display:flex;gap:12px;align-items:center;padding:14px 18px;background:linear-gradient(90deg,#fff1f5,#fff)}
+  .avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,#ffd1dc,#ff8aa0);color:white}
+  h1{font-size:18px;margin:0}
+  p.lead{margin:4px 0 0;color:var(--muted);font-size:13px}
+  main{display:grid;grid-template-columns:1fr 380px;gap:14px;padding:14px}
+  .left{padding:12px}
+  .panel{background:linear-gradient(180deg,#fff,#fff6fb);border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+  /* Game */
+  .sky{position:relative;height:260px;border-radius:10px;padding:10px;border:1px dashed rgba(0,0,0,0.03);overflow:hidden;background:linear-gradient(180deg,#fff8fb,#fff)}
+  .score{position:absolute;right:12px;top:12px;background:rgba(255,77,109,0.08);padding:6px 10px;border-radius:999px;color:var(--accent);font-weight:700}
+  .hearts{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}
+  .heart{position:absolute;pointer-events:auto;font-size:26px;transform-origin:center;cursor:pointer;user-select:none}
+  .controls{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .btn{background:var(--accent);color:#fff;border:none;padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px rgba(255,77,109,0.16)}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(255,77,109,0.08);box-shadow:none}
+  .hint{font-size:13px;color:var(--muted);margin-top:8px}
+  .reveal{display:none;margin-top:12px}
+  .final{padding:12px;border-radius:8px;background:linear-gradient(90deg,#fff5f7,#fff);font-weight:700;color:var(--accent);text-align:center}
+  /* right side */
+  .side{padding:12px}
+  textarea, input[type="text"]{width:100%;border-radius:8px;padding:10px;border:1px solid #eee;font-size:14px}
+  .mem-list{font-size:13px;color:var(--muted);line-height:1.4}
+  .row{display:flex;gap:8px}
+  .small{font-size:13px;color:var(--muted)}
+  .img-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .img-preview img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #eee}
+  /* quiz */
+  .qwrap{margin-top:10px}
+  .qcard{padding:10px;border-radius:8px;background:#fff;margin-bottom:8px;box-shadow:0 6px 14px rgba(0,0,0,0.03)}
+  .choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .choice{padding:8px;border-radius:8px;border:1px solid #eee;cursor:pointer}
+  .choice.selected{border-color:var(--accent);background:rgba(255,77,109,0.06)}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#111;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none}
+  footer{padding:12px;text-align:center;color:var(--muted);font-size:13px}
+  @media (max-width:900px){main{grid-template-columns:1fr} .side{order:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" role="application">
+    <header>
+      <div class="avatar">💖</div>
+      <div>
+        <h1>Shedo’s Sweet Game</h1>
+        <p class="lead">A tiny creative surprise I made for you — collect hearts, answer questions, and read my message for you.</p>
+      </div>
+    </header>
+
+    <main>
+      <section class="left">
+        <div class="panel">
+          <div style="font-weight:700;margin-bottom:8px">Game — Hearts</div>
+          <div class="sky" id="sky">
+            <div class="score" id="score">0 / 10 ❤</div>
+            <div class="hearts" id="hearts"></div>
+            <div class="confetti" id="confetti"></div>
+          </div>
+
+          <div class="controls">
+            <button class="btn" id="startBtn">Start Game</button>
+            <button class="btn ghost" id="resetBtn">Reset</button>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px">Goal: collect <span id="goalCount">10</span> hearts</div>
+          </div>
+
+          <div class="hint">Tap hearts to collect them. When you reach the goal, open the apology message on the right ❤</div>
+          <div id="winPanel" class="reveal"><div class="final" id="finalText">🎉 You collected all hearts! Open your message 🎉</div></div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin:0 0 8px">Quiz — fun questions about us</h3>
+          <div id="quizArea" class="qwrap"></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="startQuiz">Start Quiz</button>
+            <button class="btn ghost" id="resetQuiz">Reset Quiz</button>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px" id="quizScore">Score: 0</div>
+          </div>
+        </div>
+
+      </section>
+
+      <aside class="side">
+        <div class="panel">
+          <h3 style="margin:0 0 8px">Memories & Photos</h3>
+          <div class="mem-list" id="memList"></div>
+          <div style="margin-top:8px">
+            <input type="text" id="memInput" placeholder="Write a short memory then press Add" />
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" id="addMem">Add</button>
+              <input type="file" id="imgUpload" accept="image/*" />
+            </div>
+            <div class="img-preview" id="imgPreview"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin:0 0 8px">Apology / Love message (editable)</h3>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Edit the message then Save. Copy it to send or let her open the page.</div>
+          <textarea id="apology" rows="7"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="saveBtn">Save</button>
+            <button class="btn ghost" id="copyBtn">Copy</button>
+            <button class="btn ghost" id="previewBtn">Preview</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin:0 0 8px">Edit quiz questions (advanced)</h3>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px">You can change questions in JSON here if you like.</div>
+          <textarea id="quizJson" rows="8"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="saveQuiz">Save Questions</button>
+            <button class="btn ghost" id="loadDefault">Load Default</button>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+
+    <footer>
+      Made with love for Shedo — share the link when you’re ready. ❤
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== Storage keys & defaults ========== */
+const KEY = { apology:'shedo_apology_v1', mems:'shedo_mems_v1', imgs:'shedo_imgs_v1', quiz:'shedo_quiz_v1' };
+
+const DEFAULTS = {
+  apology:
+`Shedo,
+I made this little thing just for you — not to fix everything at once, but to show how much I appreciate you and how sorry I am from the bottom of my heart. I love you more than words, and I can't stand that you're upset with me. You are the only one I have in this world. I'll do anything for you just to see you happy.
+This was my little creative way to say I'm sorry. Forgive me, please. I promise to try harder and be the person you deserve. I love you endlessly.`,
+  mems: [
+    'The first night you made me laugh so hard',
+    'That coffee we shared and how you smiled',
+    'When you stood by me when I needed you most'
+  ],
+  quiz: [
+    // Q1
+    { q: "Why do I love you?", choices: ["Because you're beautiful","Because you make me loved","Because you're amazing","All of the above"], a: 3 },
+    // Q2
+    { q: "Who loves the other more?", choices: ["Me","You","Both equally"], a: 2 },
+    // Q3
+    { q: "What day did we first meet?", choices: ["4/8","6/8","2/8"], a: 0 },
+    // Q4
+    { q: "Which car do I love the most?", choices: ["Mustang","BMW","Mercedes"], a: 0 },
+    // Q5
+    { q: "Are you sure I'll do everything to marry you?", choices: ["I'm sure","No","Half and half"], a: 0 },
+    // Q6
+    { q: "Do you know how much I think about you each day?", choices: ["All day","Half of the day","Just a little"], a: 0 },
+    // Q7
+    { q: "Do you think I could ever leave you?", choices: ["Yes","No","You'll never leave me"], a: 2 },
+    // Q8
+    { q: "Why do you love me?", choices: ["Because I love you","Because you love me","Because you are you"], a: 2 },
+    // Q9
+    { q: "Which phrase do I say the most?", choices: ["I love you","I miss you","I love you and I miss you"], a: 2 },
+    // Q10
+    { q: "Are we reconciled now?", choices: ["Yes I love you so much","No still upset"], a: 0 }
+  ]
+};
+
+/* ========== helpers ========== */
+function loadJSON(key, fallback){ try{ const raw = localStorage.getItem(key); return raw?JSON.parse(raw):fallback }catch(e){return fallback} }
+function saveJSON(key,obj){ localStorage.setItem(key,JSON.stringify(obj)) }
+function toast(msg, t=2200){ const el = document.getElementById('toast'); el.textContent = msg; el.style.transition='none'; el.style.opacity='1'; el.style.pointerEvents='auto'; setTimeout(()=>{ el.style.transition='opacity 400ms'; el.style.opacity='0'; el.style.pointerEvents='none'; }, t); }
+
+/* ========== init data ========== */
+let apologyText = loadJSON(KEY.apology, DEFAULTS.apology);
+let mems = loadJSON(KEY.mems, DEFAULTS.mems);
+let imgs = loadJSON(KEY.imgs, []);
+let quizData = loadJSON(KEY.quiz, DEFAULTS.quiz);
+
+/* ========== DOM refs ========== */
+const memList = document.getElementById('memList');
+const memInput = document.getElementById('memInput');
+const addMem = document.getElementById('addMem');
+const imgUpload = document.getElementById('imgUpload');
+const imgPreview = document.getElementById('imgPreview');
+
+const apology = document.getElementById('apology');
+const saveBtn = document.getElementById('saveBtn');
+const copyBtn = document.getElementById('copyBtn');
+const previewBtn = document.getElementById('previewBtn');
+
+const quizJson = document.getElementById('quizJson');
+const saveQuiz = document.getElementById('saveQuiz');
+const loadDefault = document.getElementById('loadDefault');
+
+const quizArea = document.getElementById('quizArea');
+const startQuiz = document.getElementById('startQuiz');
+const resetQuiz = document.getElementById('resetQuiz');
+const quizScore = document.getElementById('quizScore');
+
+const heartsEl = document.getElementById('hearts');
+const sky = document.getElementById('sky');
+const confetti = document.getElementById('confetti');
+const scoreEl = document.getElementById('score');
+const startBtn = document.getElementById('startBtn');
+const resetBtn = document.getElementById('resetBtn');
+const winPanel = document.getElementById('winPanel');
+const finalText = document.getElementById('finalText');
+const goalCountSpan = document.getElementById('goalCount');
+
+/* ========== render functions ========== */
+function renderMems(){
+  memList.innerHTML = '';
+  mems.forEach((m,i)=>{
+    const div = document.createElement('div');
+    div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.style.marginBottom='6px';
+    div.innerHTML = <div style="flex:1">${i+1}. ${escapeHtml(m)}</div><div style="margin-left:8px"><button style="font-size:12px" data-i="${i}" class="btn ghost delMem">Delete</button></div>;
+    memList.appendChild(div);
+  });
+  renderImgs();
+}
+function renderImgs(){ imgPreview.innerHTML=''; imgs.forEach(d=>{ const img=document.createElement('img'); img.src=d; imgPreview.appendChild(img); }); }
+function renderApology(){ apology.value = apologyText; }
+function renderQuizJson(){ quizJson.value = JSON.stringify(quizData, null, 2); }
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* ========== memories & images ========== */
+addMem.addEventListener('click', ()=>{
+  const v = memInput.value.trim(); if(!v) return alert('Write a short memory first'); mems.push(v); memInput.value=''; saveJSON(KEY.mems,mems); renderMems();
+});
+document.addEventListener('click',(e)=>{ if(e.target.classList.contains('delMem')){ const i=+e.target.dataset.i; mems.splice(i,1); saveJSON(KEY.mems,mems); renderMems(); } });
+imgUpload.addEventListener('change',(ev)=>{ const f=ev.target.files[0]; if(!f) return; const reader=new FileReader(); reader.onload=()=>{ imgs.push(reader.result); saveJSON(KEY.imgs,imgs); renderImgs(); }; reader.readAsDataURL(f); imgUpload.value=''; });
+
+/* ========== apology actions ========== */
+saveBtn.addEventListener('click', ()=>{ apologyText = apology.value; saveJSON(KEY.apology,apologyText); saveBtn.textContent='Saved ✔'; setTimeout(()=>saveBtn.textContent='Save',900); });
+copyBtn.addEventListener('click', ()=>{ apology.select(); document.execCommand('copy'); copyBtn.textContent='Copied ✔'; setTimeout(()=>copyBtn.textContent='Copy',900); });
+previewBtn.addEventListener('click', ()=>{ const mem = mems.length?mems[0]:''; const html = <div style="font-family:system-ui;padding:18px"><h3 style="margin:0 0 8px">Message for Shedo</h3><pre style="white-space:pre-wrap">${escapeHtml(apology.value)}</pre><hr><div style="color:#666">${escapeHtml(mem)}</div></div>; const w=window.open('','_blank'); w.document.write(html); });
+
+/* ========== quiz edit/save/load ========== */
+saveQuiz.addEventListener('click', ()=>{
+  try{
+    const parsed = JSON.parse(quizJson.value);
+    if(!Array.isArray(parsed)) throw 'Quiz must be an array';
+    parsed.forEach((q,i)=>{ if(typeof q.q!=='string' || !Array.isArray(q.choices) || typeof q.a!=='number') throw Invalid question at index ${i} });
+    quizData = parsed; saveJSON(KEY.quiz,quizData); saveQuiz.textContent='Saved ✔'; setTimeout(()=>saveQuiz.textContent='Save Questions',900);
+  }catch(e){ alert('Error saving quiz: '+e); }
+});
+loadDefault.addEventListener('click', ()=>{ quizData = DEFAULTS.quiz; renderQuizJson(); });
+
+/* ========== quiz play logic + custom messages per answer ========== */
+let quizState = { idx:0, score:0, started:false };
+
+function showCustomMsgForAnswer(qIdx, choiceIdx){
+  // Map of special messages per question/choice
+  const map = {
+    0: { // Q1 -> show "You're amazing" for any answer
+      any: "You're amazing, Shedo!"
+    },
+    1: { // Q2 -> if choice "You" (1) or "Both equally" (2) -> "No, I'm more btw"
+      1: "No, I'm more, by the way 😉",
+      2: "No, I'm more, by the way 😉",
+      any: null
+    },
+    2: { // Q3 -> if 4/8 (index 0)
+      0: "Take a kiss for being clever 😘"
+    },
+    3: { // Q4 -> if Mustang (0)
+      0: "Nice! Smart choice — I'll take you for a ride 🚗💨"
+    },
+    4: { // Q5 -> if answer not 'I'm sure' (index 0) show trust message
+      0: null,
+      1: "Come on, trust me a little 😉",
+      2: "Come on, trust me a little 😉"
+    },
+    5: { // Q6 -> if 'All day' (0)
+      0: "You never leave my mind at all."
+    },
+    6: { // Q7 -> if answer 0 or 2 -> show 'I'm crazy about you...' ; if 1 -> 'Hey, come on'
+      0: "You're right — I'm crazy about you and I'll never be away from you ❤",
+      2: "You're right — I'm crazy about you and I'll never be away from you ❤",
+      1: "Hey... that's not fair, come on."
+    },
+    7: { // Q8 -> no special messages; generic
+      any: "Thank you for loving me ❤"
+    },
+    8: { // Q9 -> if "I love you and I miss you" (2)
+      2: "Yes — and by the way, I miss you so so much."
+    },
+    9: { // Q10 -> if "No still upset" (1) then reply "No? then you're reconciled" (as requested)
+      1: "No? Then you're reconciled now 😉"
+    }
+  };
+
+  const spec = map[qIdx]||{};
+  if(spec[choiceIdx]) { toast(spec[choiceIdx]); }
+  else if(spec.any) { toast(spec.any); }
+}
+
+function renderQuiz(){
+  quizArea.innerHTML = '';
+  if(!quizState.started){
+    quizArea.innerHTML = <div style="color:var(--muted)">Press "Start Quiz" to begin a fun short quiz about us.</div>;
+    quizScore.textContent = Score: 0;
+    return;
+  }
+  const q = quizData[quizState.idx];
+  const card = document.createElement('div'); card.className='qcard';
+  card.innerHTML = <div style="font-weight:700">${escapeHtml(q.q)}</div>;
+  const choices = document.createElement('div'); choices.className='choices';
+  q.choices.forEach((c,ci)=>{
+    const ch = document.createElement('div'); ch.className='choice'; ch.textContent = c;
+    ch.addEventListener('click', ()=>{
+      Array.from(choices.children).forEach(x=>x.classList.remove('selected'));
+      ch.classList.add('selected');
+      // show custom message based on mapping
+      showCustomMsgForAnswer(quizState.idx, ci);
+      // scoring: if matches answer index -> increase
+      if(ci === q.a){ quizState.score++; quizScore.textContent = Score: ${quizState.score}; ch.style.borderColor='var(--accent)'; ch.style.background='rgba(255,77,109,0.06)'; }
+      setTimeout(()=> {
+        quizState.idx++;
+        if(quizState.idx >= quizData.length){ showQuizResult(); }
+        else renderQuiz();
+      },700);
+    });
+    choices.appendChild(ch);
+  });
+  card.appendChild(choices);
+  quizArea.appendChild(card);
+}
+function showQuizResult(){ quizArea.innerHTML = <div style="padding:12px;background:#fff;border-radius:8px">Quiz finished! Your score: <strong>${quizState.score} / ${quizData.length}</strong></div>; }
+
+startQuiz.addEventListener('click', ()=>{ quizState={idx:0,score:0,started:true}; renderQuiz(); });
+resetQuiz.addEventListener('click', ()=>{ quizState={idx:0,score:0,started:false}; renderQuiz(); });
+
+/* ========== heart game logic ========== */
+let score = 0; let running=false; let spawnInterval; const GOAL = 10; goalCountSpan.textContent=GOAL;
+function rand(min,max){ return Math.random()*(max-min)+min; }
+function spawnHeart(){
+  const el=document.createElement('div'); el.className='heart'; el.textContent='💘';
+  const size=rand(22,36); el.style.fontSize=size+'px'; const left=rand(6,90); el.style.left=left+'%'; el.style.top='-40px'; heartsEl.appendChild(el);
+  const duration=rand(3500,6000); const start=performance.now(); const startTop=-40; const endTop=sky.clientHeight+40; let stopped=false;
+  function frame(t){ if(stopped) return; const p=Math.min(1,(t-start)/duration); const y=startTop+(endTop-startTop)*p; el.style.transform=translateY(${y}px) rotate(${p*720}deg); el.style.left=calc(${left}% + ${Math.sin(p*10)*12}px); if(p<1) requestAnimationFrame(frame); else el.remove(); }
+  requestAnimationFrame(frame);
+  el.addEventListener('click', ()=>{ if(stopped) return; stopped=true; el.style.transform+=' scale(1.2)'; el.style.opacity='0'; setTimeout(()=>el.remove(),220); collectHeart(); });
+}
+function collectHeart(){ score++; scoreEl.textContent = score + ' / ' + GOAL + ' ❤'; if(score >= GOAL) win(); }
+function win(){ running=false; clearInterval(spawnInterval); winPanel.style.display='block'; for(let i=0;i<20;i++){ const c=document.createElement('div'); c.style.position='absolute'; c.style.left = Math.random()*90 + '%'; c.style.top='-20px'; c.style.fontSize=(Math.random()*20+14)+'px'; c.textContent = ['✨','🎉','💖','🌸','💫'][Math.floor(Math.random()*5)]; confetti.appendChild(c); setTimeout(()=> c.remove(),3400); } finalText.textContent = '🎉 You collected all hearts! Open your message 🎉'; }
+function startGame(){ if(running) return; running=true; score=0; scoreEl.textContent = score + ' / ' + GOAL + ' ❤'; winPanel.style.display='none'; heartsEl.innerHTML=''; confetti.innerHTML=''; spawnInterval=setInterval(spawnHeart,700); for(let i=0;i<3;i++) setTimeout(spawnHeart,i*300);}
+function resetGame(){ running=false; clearInterval(spawnInterval); score=0; scoreEl.textContent = score + ' / ' + GOAL + ' ❤'; heartsEl.innerHTML=''; confetti.innerHTML=''; winPanel.style.display='none'; }
+startBtn.addEventListener('click', startGame); resetBtn.addEventListener('click', resetGame);
+
+/* ========== boot ========== */
+function boot(){ renderMems(); renderApology(); renderQuizJson(); renderImgs(); renderQuiz(); scoreEl.textContent = score + ' / ' + GOAL + ' ❤'; }
+boot();
+
+/* ========== utility: allow editing defaults quickly ========== */
+document.addEventListener('DOMContentLoaded', ()=>{ /* nothing extra */ });
+
+</script>
+</body>
+</html>
